@@ -31,3 +31,15 @@ visualisation and plotting
 - `src/gui/pendulum_view.py`:  Draws the pendulum 
 
 order of data flow: ESP32 or simulated data -> sensor worker -> queue -> data processor -> GUI and logger
+
+# plan to make code
+- Set up the project: folders, virtual environment, libraries, README and GitHub.
+- Parser and fake ESP32: checksum, build, read and simulate messages. 
+- SensorWorker: run the data reading in its own process and send values through a queue. 
+- PendulumState / DataProcessor: handle the modes, convert values to angles and calculate statistics.
+- DataLogger: save the measurements to a file.
+- PendulumWidget: draw the moving pendulum.
+- MainWindow and main.py: build the window with plots and buttons.
+- Calibration: set and save the zero point, and lock buttons per mode.
+- Test with a real ESP32: once you have one.
+- Finish and submit: complete the README and zip the project.
