@@ -1,18 +1,22 @@
+## this part simulates an ESP32 and checks the incoming data
+
 import math
 import random
 import time
 
+## changes text into a number
 def checksum(body):
     value = 0
     for char in body:
         value = value ^ ord(char)
     return value
 
-
+## data sender: takes time, sensor value and stauts in one line and attches the checksum
 def build_packet(timestamp_ms, raw_adc, status):
     body = f"PEND,{timestamp_ms},{raw_adc},{status}"
     return f"${body}*{checksum(body):02X}"
 
+## data reciever: checks recieved data with checksum and handles error
 def parse_packet(line):
     try:
         body, received = line.strip()[1:].split("*")
@@ -25,6 +29,7 @@ def parse_packet(line):
     except ValueError:
         return None
 
+## simulates the pendulum using mathmatics
 def simulate_packets():
     start = time.time()
     while True:
