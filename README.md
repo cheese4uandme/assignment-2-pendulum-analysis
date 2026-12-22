@@ -14,9 +14,9 @@ pip install -r requirements.txt
 Start the program with the command "python src/main.py"
 
 work order:
-    - Calibration: hold the pendulum still and set the zero offset.
-    - Measure: watch the pendulum, plots and statistics.
-    - Log: save the measurement to a file.
+- Calibration: hold the pendulum still and set the zero offset.
+- Measure: watch the pendulum, plots and statistics.
+- Log: save the measurement to a file.
 
 # structure of the code
 
