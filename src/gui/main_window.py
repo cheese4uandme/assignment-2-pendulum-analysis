@@ -15,7 +15,7 @@ from sensor_worker import SensorWorker
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, port=None):
         super().__init__()
         self.setWindowTitle("Pendulum Dashboard")
 
@@ -57,7 +57,7 @@ class MainWindow(QMainWindow):
         self.update_buttons()
 
         self.data_queue = mp.Queue()
-        self.worker = SensorWorker(self.data_queue)
+        self.worker = SensorWorker(self.data_queue, port)
         self.worker.start()
 
         self.timer = QTimer()
