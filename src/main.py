@@ -1,4 +1,10 @@
-import PyQt6
-import pyqtgraph
+from PyQt6.QtWidgets import QApplication
 
-print("Setup works!")
+from gui.main_window import MainWindow
+
+if __name__ == "__main__":
+    app = QApplication([])
+    window = MainWindow()
+    window.resize(600, 500)
+    window.show()
+    app.exec()
