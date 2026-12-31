@@ -29,27 +29,25 @@ class MainWindow(QMainWindow):
         self.histogram_plot.addItem(self.bars)
 
         self.stats_label = QLabel("Waiting for data...")
-
-        self.start_button = QPushButton("Start Measuring")
-        self.stop_button = QPushButton("Stop Measuring")
-        self.log_button = QPushButton("Start Logging")
-        self.stop_log_button = QPushButton("Stop Logging")
-        self.start_button.clicked.connect(self.start_measuring)
-        self.stop_button.clicked.connect(self.stop_measuring)
-        self.log_button.clicked.connect(self.start_logging)
-        self.stop_log_button.clicked.connect(self.stop_logging)
+        self.message_label = QLabel("")
 
         buttons = QHBoxLayout()
-        for button in [self.start_button, self.stop_button,
-                       self.log_button, self.stop_log_button]:
-            buttons.addWidget(button)
+        self.cal_button = self.make_button(buttons, "Start Calibration", self.start_calibration)
+        self.zero_button = self.make_button(buttons, "Set Zero Offset", self.set_zero)
+        self.save_button = self.make_button(buttons, "Save Calibration", self.save_calibration)
+        self.stop_cal_button = self.make_button(buttons, "Stop Calibration", self.stop_calibration)
+        self.start_button = self.make_button(buttons, "Start Measuring", self.start_measuring)
+        self.stop_button = self.make_button(buttons, "Stop Measuring", self.stop_measuring)
+        self.log_button = self.make_button(buttons, "Start Logging", self.start_logging)
+        self.stop_log_button = self.make_button(buttons, "Stop Logging", self.stop_logging)
 
         layout = QGridLayout()
         layout.addLayout(buttons, 0, 0, 1, 2)
-        layout.addWidget(self.pendulum, 1, 0)
-        layout.addWidget(self.angle_plot, 1, 1)
-        layout.addWidget(self.stats_label, 2, 0)
-        layout.addWidget(self.histogram_plot, 2, 1)
+        layout.addWidget(self.message_label, 1, 0, 1, 2)
+        layout.addWidget(self.pendulum, 2, 0)
+        layout.addWidget(self.angle_plot, 2, 1)
+        layout.addWidget(self.stats_label, 3, 0)
+        layout.addWidget(self.histogram_plot, 3, 1)
         central = QWidget()
         central.setLayout(layout)
         self.setCentralWidget(central)
@@ -65,6 +63,12 @@ class MainWindow(QMainWindow):
         self.timer = QTimer()
         self.timer.timeout.connect(self.refresh)
         self.timer.start(30)
+
+    def make_button(self, row, text, action):
+        button = QPushButton(text)
+        button.clicked.connect(action)
+        row.addWidget(button)
+        return button
 
     def refresh(self):
         while True:
@@ -95,6 +99,28 @@ class MainWindow(QMainWindow):
             f"RMS: {stats['rms']:.1f}°"
         )
 
+    def start_calibration(self):
+        self.processor.calibration_samples.clear()
+        self.processor.state.start(Mode.CALIBRATING)
+        self.worker.rest_event.set()
+        self.message_label.setText("Keep the pendulum still for 2 seconds.")
+        self.update_buttons()
+
+    def set_zero(self):
+        if self.processor.set_zero():
+            self.message_label.setText(f"Zero offset: {self.processor.zero_offset:.1f}")
+        else:
+            self.message_label.setText("Not enough data yet, wait a moment.")
+
+    def save_calibration(self):
+        self.processor.save_calibration()
+        self.message_label.setText("Calibration saved.")
+
+    def stop_calibration(self):
+        self.processor.state.stop()
+        self.worker.rest_event.clear()
+        self.update_buttons()
+
     def start_measuring(self):
         self.processor.times.clear()
         self.processor.angles.clear()
@@ -115,9 +141,17 @@ class MainWindow(QMainWindow):
         self.update_buttons()
 
     def update_buttons(self):
-        measuring = self.processor.state.mode == Mode.MEASURING
+        mode = self.processor.state.mode
+        idle = mode == Mode.IDLE
+        calibrating = mode == Mode.CALIBRATING
+        measuring = mode == Mode.MEASURING
         logging = self.logger.file is not None
-        self.start_button.setEnabled(not measuring)
+
+        self.cal_button.setEnabled(idle)
+        self.zero_button.setEnabled(calibrating)
+        self.save_button.setEnabled(calibrating)
+        self.stop_cal_button.setEnabled(calibrating)
+        self.start_button.setEnabled(idle)
         self.stop_button.setEnabled(measuring)
         self.log_button.setEnabled(measuring and not logging)
         self.stop_log_button.setEnabled(logging)

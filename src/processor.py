@@ -1,6 +1,9 @@
-from enum import Enum
+import json
 import math
 from collections import deque
+from enum import Enum
+from pathlib import Path
+
 
 class Mode(Enum):
     IDLE = 1
@@ -21,23 +24,44 @@ class PendulumState:
     def stop(self):
         self.mode = Mode.IDLE
 
+
 COUNTS_PER_DEGREE = 4096 / 360
 
 
 class DataProcessor:
-    def __init__(self):
+    def __init__(self, calibration_file="calibration.json"):
         self.state = PendulumState()
         self.zero_offset = 2048
         self.times = deque(maxlen=1000)
         self.angles = deque(maxlen=1000)
+        self.calibration_samples = deque(maxlen=200)
+        self.calibration_file = Path(calibration_file)
+        self.load_calibration()
 
     def to_angle(self, raw):
         return (raw - self.zero_offset) / COUNTS_PER_DEGREE
 
     def add_sample(self, timestamp_ms, raw):
-        if self.state.mode == Mode.MEASURING:
+        if self.state.mode == Mode.CALIBRATING:
+            self.calibration_samples.append(raw)
+        elif self.state.mode == Mode.MEASURING:
             self.times.append(timestamp_ms / 1000)
             self.angles.append(self.to_angle(raw))
+
+    def set_zero(self):
+        if len(self.calibration_samples) < 50:
+            return False
+        self.zero_offset = sum(self.calibration_samples) / len(self.calibration_samples)
+        return True
+
+    def save_calibration(self):
+        data = {"zero_offset": self.zero_offset}
+        self.calibration_file.write_text(json.dumps(data))
+
+    def load_calibration(self):
+        if self.calibration_file.exists():
+            data = json.loads(self.calibration_file.read_text())
+            self.zero_offset = data["zero_offset"]
 
     def statistics(self):
         if len(self.angles) == 0:
@@ -52,9 +76,11 @@ class DataProcessor:
 
 
 if __name__ == "__main__":
-    processor = DataProcessor()
-    processor.state.start(Mode.MEASURING)
-    processor.add_sample(0, 2048)
-    processor.add_sample(10, 2560)
-    processor.add_sample(20, 1536)
-    print(processor.statistics())
+    processor = DataProcessor("test_calibration.json")
+    processor.state.start(Mode.CALIBRATING)
+    for i in range(100):
+        processor.add_sample(i * 10, 2100)
+    print(processor.set_zero())
+    processor.save_calibration()
+    print(DataProcessor("test_calibration.json").zero_offset)
+    processor.calibration_file.unlink()
