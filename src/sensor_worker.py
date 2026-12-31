@@ -3,6 +3,7 @@
 import math
 import random
 import time
+import multiprocessing as mp
 
 ## changes text into a number
 def checksum(body):
@@ -39,11 +40,40 @@ def simulate_packets():
         yield build_packet(int(t * 1000), raw, 1)
         time.sleep(0.01)
 
+##
+def serial_lines(port, baudrate=115200):
+    import serial
+    with serial.Serial(port, baudrate, timeout=1) as link:
+        while True:
+            yield link.readline().decode("ascii", errors="ignore")
+##
+class SensorWorker(mp.Process):
+    def __init__(self, data_queue, port=None):
+        super().__init__()
+        self.data_queue = data_queue
+        self.port = port
+        self.stop_event = mp.Event()
+
+    def run(self):
+        if self.port is None:
+            lines = simulate_packets()
+        else:
+            lines = serial_lines(self.port)
+
+        for line in lines:
+            if self.stop_event.is_set():
+                break
+            packet = parse_packet(line)
+            if packet is not None:
+                self.data_queue.put(packet)
+
 
 if __name__ == "__main__":
-    packets = simulate_packets()
+    data_queue = mp.Queue()
+    worker = SensorWorker(data_queue)
+    worker.start()
     for i in range(5):
-        line = next(packets)
-        print(line, parse_packet(line))
-
+        print(data_queue.get(timeout=5))
+    worker.stop_event.set()
+    worker.join()
 
