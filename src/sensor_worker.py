@@ -35,7 +35,8 @@ def simulate_packets():
     start = time.time()
     while True:
         t = time.time() - start
-        angle = 45 * math.exp(-t / 20) * math.cos(2 * math.pi * 0.8 * t)
+        swing = t % 40
+        angle = 45 * math.exp(-swing / 20) * math.cos(2 * math.pi * 0.8 * swing)
         raw = round(2048 + angle * 4096 / 360 + random.gauss(0, 2))
         yield build_packet(int(t * 1000), raw, 1)
         time.sleep(0.01)

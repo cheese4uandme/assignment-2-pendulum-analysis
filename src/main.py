@@ -5,6 +5,6 @@ from gui.main_window import MainWindow
 if __name__ == "__main__":
     app = QApplication([])
     window = MainWindow()
-    window.resize(600, 500)
+    window.resize(1000, 700)
     window.show()
     app.exec()
